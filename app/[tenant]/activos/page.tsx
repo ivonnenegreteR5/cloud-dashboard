@@ -84,6 +84,7 @@ interface Row {
   epc: string;
   tipo: string;
   ubicacion: string;
+  sububicacion: string;
   activo: string;
   empleado: string;
   creado: string;
@@ -98,6 +99,7 @@ type FilterMode = "contains" | "startsWith" | "endsWith" | null;
 type ColumnId =
   | "estado"
   | "ubicacion"
+  | "sububicacion"
   | "nombreActivo"
   | "rfid"
   | "empleado"
@@ -113,11 +115,13 @@ interface ColumnDef {
 const columns: ColumnDef[] = [
   { id: "estado", label: "Estado", getValue: (r) => r.tipo },
   { id: "ubicacion", label: "Nombre Ubicación", getValue: (r) => r.ubicacion },
+  { id: "sububicacion", label: "Sububicación", getValue: (r) => r.sububicacion },
   { id: "nombreActivo", label: "Nombre de Activo", getValue: (r) => r.activo },
   { id: "rfid", label: "Número RFID", getValue: (r) => r.epc },
   { id: "empleado", label: "Empleado Nombre", getValue: (r) => r.empleado },
   { id: "creado", label: "Creado", getValue: (r) => r.creado },
   { id: "ultima", label: "Última vez vista", getValue: (r) => r.ultima },
+  
 ];
 
 interface ColumnFilter {
@@ -261,6 +265,24 @@ function getUbicacionVisual(a: any): string {
   return loc || "Sin ubicación";
 }
 
+function getSububicacionVisual(a: any): string {
+  return (
+    String(
+      a?.subLocationName ??
+        a?.raw?.subLocationName ??
+        a?.subLocationId ??
+        a?.raw?.subLocationId ??
+        a?.sub_location_id ??
+        a?.raw?.sub_location_id ??
+        a?.SubLocation ??
+        a?.raw?.SubLocation ??
+        a?.subLocation ??
+        a?.raw?.subLocation ??
+        ""
+    ).trim() || "—"
+  );
+}
+
 function getEstadoVisual(a: any): string {
   const raw = String(
     a?.status ?? a?.Status ?? a?.raw?.status ?? a?.raw?.Status ?? ""
@@ -366,6 +388,9 @@ export default function AdministrarActivosPage() {
   const openMenusCountRef = useRef(0);
   const [isAnyMenuOpen, setIsAnyMenuOpen] = useState(false);
   const refreshNowRef = useRef<() => void>(() => {});
+
+  // Identifica la solicitud más reciente de activos.
+const assetsRequestIdRef = useRef(0);
 
   const handleAnyMenuOpenChange = useCallback((open: boolean) => {
     if (open) openMenusCountRef.current += 1;
@@ -518,6 +543,11 @@ export default function AdministrarActivosPage() {
     const ps = Math.max(1, Math.min(Number(opts?.pageSize ?? pageSize), 500));
     const skip = (p - 1) * ps;
 
+    const requestId = ++assetsRequestIdRef.current;
+
+const isCurrentRequest = () =>
+  requestId === assetsRequestIdRef.current;
+
     const isSearching = Object.values(filters).some(
       (f) => f && f.mode && f.value.trim() !== ""
     );
@@ -527,24 +557,33 @@ export default function AdministrarActivosPage() {
       : `/api/cloud/assets?limit=${ps}&skip=${skip}&_ts=${Date.now()}`;
 
     try {
-      if (!silent) setLoading(true);
-      setError(null);
+     if (!silent) {
+  setLoading(true);
+}
+setError(null);
 
       const resp = await fetch(url, {
         method: isSearching ? "POST" : "GET",
         cache: "no-store",
-        headers: {
-          "x-session-token": sToken,
-          Authorization: `Bearer ${iToken}`,
-          "x-tenant-id": tenantId,
-          "Cache-Control": "no-cache, no-store, must-revalidate",
-          Pragma: "no-cache",
-          Expires: "0",
-        },
+
+       headers: {
+  ...(isSearching
+    ? { "Content-Type": "application/json" }
+    : {}),
+  "x-session-token": sToken,
+  Authorization: `Bearer ${iToken}`,
+  "x-tenant-id": tenantId,
+  "Cache-Control": "no-cache, no-store, must-revalidate",
+  Pragma: "no-cache",
+  Expires: "0",
+},
         body: isSearching ? JSON.stringify({ filters }) : undefined,
       });
 
       const data = await resp.json().catch(() => ({}));
+
+      // Ignorar respuestas de solicitudes anteriores.
+if (!isCurrentRequest()) return;
 
       if (!resp.ok || !data.ok) {
         throw new Error(data.error || "Error cargando activos");
@@ -590,11 +629,15 @@ export default function AdministrarActivosPage() {
 
       if (!preserveUi) setSelectedIds(new Set());
     } catch (err: any) {
-      console.error("Error cargando assets (administrar):", err);
-      setError(err.message || "Error al cargar activos");
-    } finally {
-      if (!silent) setLoading(false);
-    }
+  if (!isCurrentRequest()) return;
+
+  console.error("Error cargando assets (administrar):", err);
+  setError(err.message || "Error al cargar activos");
+} finally {
+  if (isCurrentRequest()) {
+    setLoading(false);
+  }
+}
   };
 
   const fetchCustomFields = async (
@@ -670,7 +713,7 @@ export default function AdministrarActivosPage() {
 
     fetchAssets(tenantStr, sToken, iToken, { preserveUi: false, page, pageSize });
     fetchCustomFields(tenantStr, sToken, iToken);
-  }, [router, tenantForRequests, page, filters]);
+  }, [router, tenantForRequests, page, pageSize,  filters]);
 
   useEffect(() => {
     if (!sessionToken || !idToken) return;
@@ -698,7 +741,7 @@ export default function AdministrarActivosPage() {
 
     refreshNowRef.current = run;
 
-    const interval = window.setInterval(run, 2_000);
+    const interval = window.setInterval(run, 30_000);
 
     const onFocus = () => run();
     const onVisibility = () => {
@@ -708,7 +751,7 @@ export default function AdministrarActivosPage() {
     window.addEventListener("focus", onFocus);
     document.addEventListener("visibilitychange", onVisibility);
 
-    run();
+    
 
     return () => {
       cancelled = true;
@@ -955,6 +998,7 @@ if (key === "ciclosLavado") continue;
         a.AssetType || a.type || a.raw?.AssetType || a.raw?.type || "-";
 
       const loc = getUbicacionVisual(a);
+      const subloc = getSububicacionVisual(a);
 
       const empleado =
         a.PersonnelName || a.raw?.PersonnelName || a.raw?.personnelName || "-";
@@ -986,6 +1030,7 @@ if (key === "ciclosLavado") continue;
         epc: tag,
         tipo,
         ubicacion: loc,
+        sububicacion: subloc,
         activo: type,
         empleado,
         creado,
@@ -993,6 +1038,7 @@ if (key === "ciclosLavado") continue;
         createdSec: createdSecNum,
         lastSeenSec: lastSeenSecNum,
         custom: customFromAsset,
+        
       };
     });
   }, [assets]);
@@ -1000,26 +1046,7 @@ if (key === "ciclosLavado") continue;
   const dataFiltradaYOrdenada = useMemo(() => {
     let rows = [...baseRows];
 
-    rows = rows.filter((row) => {
-      return Object.entries(filters).every(([key, filter]) => {
-        if (!filter || !filter.mode || !filter.value.trim()) return true;
-
-        const raw = getValueByKey(row, key);
-        const v = raw.toString().toLowerCase();
-        const target = filter.value.toLowerCase();
-
-        switch (filter.mode) {
-          case "contains":
-            return v.includes(target);
-          case "startsWith":
-            return v.startsWith(target);
-          case "endsWith":
-            return v.endsWith(target);
-          default:
-            return true;
-        }
-      });
-    });
+  
 
     if (sort.column && sort.direction) {
       rows.sort((a, b) => {
@@ -1997,6 +2024,13 @@ const handleSetFilterValue = (columnKey: AnyColumnKey, value: string) => {
                                   </td>
                                 );
                               }
+                              if (colId === "sububicacion") {
+  return (
+    <td key={item.key} className="py-2 pr-4 align-top">
+      {m.sububicacion}
+    </td>
+  );
+}
 
                               if (colId === "nombreActivo") {
                                 return (

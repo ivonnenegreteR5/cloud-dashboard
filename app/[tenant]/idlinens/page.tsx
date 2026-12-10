@@ -17,7 +17,7 @@ import {
 
 export default function IdLinensPage() {
   const tenantId = useTenant();
-  const siteTitle = "ID Linens - HA Chihuahua";
+  const siteTitle = "Reportes analíticos";
 
   const [estados, setEstados] = useState<UbicacionResumen[] | null>(null);
   const [tipos, setTipos] = useState<TipoResumen[] | null>(null);

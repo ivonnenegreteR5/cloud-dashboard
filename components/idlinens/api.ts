@@ -56,6 +56,20 @@ export type Inactivos15DetalleRow = {
   lastMovementAt?: string;
 };
 
+export type LaundryLocationResumen = {
+  locationId: string;
+  name: string;
+  parentId: string | null;
+  isSubLocation: boolean;
+  count: number;
+};
+
+export type LaundryResumenResponse = {
+  total: number;
+  tipos: TipoResumen[];
+  locations: LaundryLocationResumen[];
+};
+
 /** ===========================
  *  ✅ ANÁLISIS DE PRENDAS (rápido con routes)
  *  =========================== */
@@ -950,6 +964,176 @@ export async function fetchResumenTipos(
     }))
   );
 }
+
+export async function fetchLaundryResumen(
+  tenantId: string
+): Promise<LaundryResumenResponse> {
+  const raw = await postStats<any>(
+    tenantId,
+    "/api/idlinens/laundry/resumen-tipos",
+    {}
+  );
+
+  const rawItems = Array.isArray(raw?.items)
+    ? raw.items
+    : [];
+
+  const rawLocations = Array.isArray(raw?.locations)
+    ? raw.locations
+    : [];
+
+  const tipos = aggregateTipos(
+    rawItems.map((d: any) => ({
+      tipo: String(
+        d?.tipo ?? ""
+      ),
+      rawTipo: String(
+        d?.rawTipo ??
+          d?.tipo ??
+          ""
+      ),
+      count: Number(
+        d?.count || 0
+      ),
+    }))
+  );
+
+  const locations =
+    rawLocations
+      .map(
+        (
+          d: any
+        ): LaundryLocationResumen => ({
+          locationId: String(
+            d?.locationId ??
+              d?.id ??
+              ""
+          ).trim(),
+
+          name: String(
+            d?.name ??
+              d?.label ??
+              d?.locationId ??
+              ""
+          ).trim(),
+
+          parentId:
+            d?.parentId !== null &&
+            d?.parentId !== undefined &&
+            String(
+              d.parentId
+            ).trim()
+              ? String(
+                  d.parentId
+                ).trim()
+              : null,
+
+          isSubLocation:
+            d?.isSubLocation === true ||
+            Boolean(
+              d?.parentId
+            ),
+
+          count: Number(
+            d?.count || 0
+          ),
+        })
+      )
+      .filter(
+        (
+          d: LaundryLocationResumen
+        ) =>
+          Boolean(
+            d.locationId
+          )
+      )
+      .sort(
+        (
+          a: LaundryLocationResumen,
+          b: LaundryLocationResumen
+        ) =>
+          b.count -
+          a.count
+      );
+
+  return {
+    total: Number(
+      raw?.total || 0
+    ),
+    tipos,
+    locations,
+  };
+}
+
+export async function fetchLaundryDetallePage(
+  tenantId: string,
+  {
+    tipo = "",
+    locationId = "",
+    limit = 200,
+    skip = 0,
+  }: {
+    tipo?: string;
+    locationId?: string;
+    limit?: number;
+    skip?: number;
+  }
+): Promise<{
+  rows: DetalleRow[];
+  total: number;
+  limit: number;
+  skip: number;
+}> {
+  const raw = await postStats<any>(
+    tenantId,
+    "/api/idlinens/laundry/detalle-page",
+    {
+      ...(tipo
+        ? { tipo }
+        : {}),
+
+      ...(locationId
+        ? { locationId }
+        : {}),
+
+      limit,
+      skip,
+    }
+  );
+
+  const items =
+    Array.isArray(
+      raw?.items
+    )
+      ? raw.items
+      : [];
+
+  return {
+    rows:
+      items.map(
+        toDetalleRow
+      ),
+
+    total:
+      Number(
+        raw?.total ||
+          items.length ||
+          0
+      ),
+
+    limit:
+      Number(
+        raw?.limit ||
+          limit
+      ),
+
+    skip:
+      Number(
+        raw?.skip ||
+          skip
+      ),
+  };
+}
 /** ---------------------------
  *  ✅ 3) Detalle tabla por estado + tipo
  *  --------------------------*/
@@ -1057,75 +1241,62 @@ export async function fetchTotalesPorTipo(_tenantId: string): Promise<TipoResume
 export type UbicacionResumen = {
   id: string;
   nombre: string;
-  count: number; 
+  count: number;
+  parentId: string | null;
+  isSubLocation: boolean;
 };
 
 export async function fetchDistribucionPorUbicacion(
   tenantId: string
 ): Promise<UbicacionResumen[]> {
-  const sessionToken =
-    typeof window !== "undefined"
-      ? String(localStorage.getItem("cloudSessionToken") || "").trim()
-      : "";
-
-  const idToken =
-    typeof window !== "undefined"
-      ? String(localStorage.getItem("cloudIdToken") || "").trim()
-      : "";
-
-  if (!sessionToken) {
-    throw new Error("Sesión no válida");
-  }
-
-  const resp = await fetch(
-    `/api/cloud/locations?limit=500&tenantId=${encodeURIComponent(tenantId)}`,
-    {
-      method: "GET",
-      headers: {
-        "x-session-token": sessionToken,
-        ...(idToken ? { Authorization: `Bearer ${idToken}` } : {}),
-        "x-tenant-id": tenantId,
-      },
-      cache: "no-store",
-    }
+  const raw = await postStats<any>(
+    tenantId,
+    "/api/idlinens/resumen-estados",
+    {}
   );
 
-  const data = await resp.json().catch(() => ({}));
+  const items = Array.isArray(raw)
+    ? raw
+    : Array.isArray(raw?.items)
+      ? raw.items
+      : [];
 
-  if (!resp.ok || data?.ok === false) {
-    throw new Error(data?.error || data?.message || "No se pudo cargar ubicaciones");
-  }
+  return items
+    .map((item: any): UbicacionResumen => {
+      const id = String(
+        item?.locationId ??
+          item?.estado ??
+          item?.id ??
+          ""
+      ).trim();
 
-  const arr = Array.isArray(data?.locations)
-    ? data.locations
-    : Array.isArray(data?.items)
-      ? data.items
-      : Array.isArray(data)
-        ? data
-        : [];
+      const nombre = String(
+        item?.name ??
+          item?.label ??
+          id
+      ).trim();
 
- const out: UbicacionResumen[] = arr
-  .map((loc: any): UbicacionResumen => {
-    const id = String(
-      loc?.id ?? loc?._id ?? loc?.raw?.id ?? loc?.raw?.locationId ?? ""
-    ).trim();
+      const parentId =
+        item?.parentId !== null &&
+        item?.parentId !== undefined &&
+        String(item.parentId).trim()
+          ? String(item.parentId).trim()
+          : null;
 
-    const nombre = String(
-      loc?.name ?? loc?.nombre ?? loc?.raw?.name ?? loc?.raw?.LocationName ?? id
-    ).trim();
-
-    const count = Number(loc?.totalAssets ?? loc?.raw?.totalAssets ?? 0);
-
-    return {
-      id,
-      nombre: nombre || id,
-      count,
-    };
-  })
-  .filter((x: UbicacionResumen) => Boolean(x.id));
-
-out.sort((a: UbicacionResumen, b: UbicacionResumen) => b.count - a.count);
-return out;
+      return {
+        id,
+        nombre: nombre || id,
+        count: Number(item?.count || 0),
+        parentId,
+        isSubLocation:
+          item?.isSubLocation === true ||
+          Boolean(parentId),
+      };
+    })
+    .filter(
+      (item: UbicacionResumen) =>
+        Boolean(item.id)
+    );
 }
 
 

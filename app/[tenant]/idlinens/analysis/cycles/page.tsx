@@ -13,6 +13,7 @@ type Row = {
   tag: string;
   tipo: string;
   location: string;
+  sububicacion: string;
   status: string;
   ciclosLavado: number;
   createdAtMs: number | null;
@@ -31,6 +32,7 @@ type ColumnKey =
   | "createdAtMs"
   | "antiguedadDias"
   | "location"
+  | "sububicacion"
   | "diasEnLavanderia"
   | "status";
 
@@ -47,6 +49,7 @@ const DEFAULT_COLUMNS: Column[] = [
   { key: "createdAtMs", label: "Creado" },
   { key: "antiguedadDias", label: "Antigüedad en días" },
   { key: "location", label: "Ubicación" },
+  { key: "sububicacion", label: "Sububicación" },
   { key: "diasEnLavanderia", label: "Días en Lavandería" },
   { key: "status", label: "Estado" },
 ];
@@ -275,6 +278,13 @@ export default function AnalysisCyclesDetailPage() {
               tag: pickStr(a?.tag, a?.AssetTag, a?._id, a?.id),
               tipo: pickStr(a?.tipo, a?.AssetType, a?.type, tipo),
               location: pickStr(a?.location, a?.Location, a?.ubicacion),
+              sububicacion: pickStr(
+  a?.subLocationName,
+  a?.subLocationId,
+  a?.sub_location_id,
+  a?.SubLocation,
+  a?.subLocation
+),
               status: pickStr(a?.status, a?.Status, a?.estado),
               ciclosLavado:
                 Number(
@@ -372,6 +382,8 @@ export default function AnalysisCyclesDetailPage() {
         return row.antiguedadDias ?? diffDaysFromNow(row.createdAtMs) ?? "—";
       case "location":
         return row.location || "—";
+        case "sububicacion":
+  return row.sububicacion || "—";
       case "diasEnLavanderia":
         return row.diasEnLavanderia ?? "—";
       case "status":

@@ -15,6 +15,7 @@ type Row = {
   tag: string;
   tipo: string;
   location: string;
+  sububicacion: string;
   status: string;
   createdAtMs: number | null;
   lastSeenAtMs: number | null;
@@ -33,6 +34,7 @@ type ColumnKey =
   | "antiguedadSemanas"
   | "diasEnLavanderia"
   | "location"
+  | "sububicacion"
   | "status"
   | "employee";
 
@@ -50,6 +52,7 @@ const DEFAULT_COLUMNS: Column[] = [
   { key: "antiguedadSemanas", label: "Antigüedad en semanas" },
   { key: "diasEnLavanderia", label: "Días en Lavandería" },
   { key: "location", label: "Ubicación" },
+  { key: "sububicacion", label: "Sububicación" },
   { key: "status", label: "Estado" },
   { key: "employee", label: "Empleado" },
 ];
@@ -142,6 +145,7 @@ export default function AnalysisAgeDetailPage() {
 
   const tenantId = String(params?.tenantId || params?.tenant || "").trim();
   const week = Math.max(1, Number(search.get("week") || 1));
+  const tipo = String(search.get("tipo") || "").trim();
 
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState<string | null>(null);
@@ -220,6 +224,13 @@ export default function AnalysisAgeDetailPage() {
           tag: pickStr(a?.tag, a?.AssetTag, a?._id, a?.id),
           tipo: pickStr(a?.tipo, a?.AssetType, a?.type),
           location: pickStr(a?.location, a?.Location, a?.ubicacion),
+          sububicacion: pickStr(
+  a?.subLocationName,
+  a?.subLocationId,
+  a?.sub_location_id,
+  a?.SubLocation,
+  a?.subLocation
+),
           status,
           createdAtMs,
           lastSeenAtMs,
@@ -241,13 +252,21 @@ export default function AnalysisAgeDetailPage() {
           antiguedadSemanas,
         };
       })
-      .filter((r) => Number(r.antiguedadSemanas || 0) === week)
-      .sort((a, b) => Number(b.createdAtMs || 0) - Number(a.createdAtMs || 0));
+      .filter((r) => {
+  const sameWeek = Number(r.antiguedadSemanas || 0) === week;
+
+  const sameTipo =
+    !tipo ||
+    normalizeKey(r.tipo) === normalizeKey(tipo);
+
+  return sameWeek && sameTipo;
+})
+.sort((a, b) => Number(b.createdAtMs || 0) - Number(a.createdAtMs || 0));
   }
 
-  useEffect(() => {
-    setSkip(0);
-  }, [week]);
+useEffect(() => {
+  setSkip(0);
+}, [week, tipo]);
 
   useEffect(() => {
     let alive = true;
@@ -259,12 +278,13 @@ export default function AnalysisAgeDetailPage() {
 
         if (!tenantId) throw new Error("No tenantId.");
 
-        const res = await fetchAnalysisDetail(tenantId, {
-          mode: "age",
-          week,
-          limit,
-          skip,
-        });
+     const res = await fetchAnalysisDetail(tenantId, {
+  mode: "age",
+  week,
+  tipo,
+  limit,
+  skip,
+});
 
         if (!alive) return;
 
@@ -286,7 +306,7 @@ export default function AnalysisAgeDetailPage() {
     return () => {
       alive = false;
     };
-  }, [tenantId, week, limit, skip]);
+}, [tenantId, week, tipo, limit, skip]);
 
   const count = useMemo(() => totalRows || rows.length, [totalRows, rows.length]);
 
@@ -331,6 +351,8 @@ export default function AnalysisAgeDetailPage() {
         return row.diasEnLavanderia ?? "—";
       case "location":
         return row.location || "—";
+        case "sububicacion":
+  return row.sububicacion || "—";
       case "status":
         return row.status || "—";
       case "employee":
@@ -350,12 +372,13 @@ export default function AnalysisAgeDetailPage() {
       let total = totalRows || 0;
 
       while (true) {
-        const res = await fetchAnalysisDetail(tenantId, {
-          mode: "age",
-          week,
-          limit: pageSize,
-          skip: currentSkip,
-        });
+  const res = await fetchAnalysisDetail(tenantId, {
+  mode: "age",
+  week,
+  tipo,
+  limit: pageSize,
+  skip: currentSkip,
+});
 
         const mapped = mapRows(res.items || []);
         all = [...all, ...mapped];
@@ -411,9 +434,12 @@ export default function AnalysisAgeDetailPage() {
             <div className="text-[15px] font-semibold text-neutral-900">
               Antigüedad por semana
             </div>
-            <div className="text-sm text-neutral-600">Semana {week}</div>
+       <div className="text-sm text-neutral-600">
+  Semana {week}
+  {tipo ? ` · ${tipo}` : ""}
+</div>
             <div className="mt-1 text-xs text-neutral-500">
-              Prendas visibles: {rows.length} • Total semana: {count}
+             Prendas visibles: {rows.length} • Total categoría: {count}
             </div>
           </div>
 

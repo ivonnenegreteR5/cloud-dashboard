@@ -34,6 +34,7 @@ type ColumnId =
   | "creado"
   | "antiguedadDias"
   | "ubicacion"
+  | "sububicacion"
   | "diasLavanderia"
   | "estado";
 
@@ -47,6 +48,7 @@ const DEFAULT_ORDER: ColumnId[] = [
   "creado",
   "antiguedadDias",
   "ubicacion",
+  "sububicacion",
   "diasLavanderia",
   "estado",
 ];
@@ -61,10 +63,29 @@ const COLUMN_LABELS: Record<ColumnId, string> = {
   ubicacion: "Ubicación",
   diasLavanderia: "Días en Lavandería",
   estado: "Estado",
+  sububicacion: "Sububicación",
 };
 
 function toText(v: unknown) {
   return String(v ?? "").trim();
+}
+function getSububicacion(row: DetalleRow) {
+  const r = row as DetalleRow & {
+    subLocationName?: string | null;
+    subLocationId?: string | null;
+    sub_location_id?: string | null;
+    SubLocation?: string | null;
+    subLocation?: string | null;
+  };
+
+  return (
+    toText(r.subLocationName) ||
+    toText(r.subLocationId) ||
+    toText(r.sub_location_id) ||
+    toText(r.SubLocation) ||
+    toText(r.subLocation) ||
+    "—"
+  );
 }
 
 function toNumber(v: unknown) {
@@ -99,6 +120,8 @@ function getSortValue(row: DetalleRow, key: ColumnId) {
       return toNumber(row.antiguedadDias);
     case "ubicacion":
       return toText(row.ubicacion);
+      case "sububicacion":
+  return getSububicacion(row);
     case "diasLavanderia":
       return toNumber(row.diasLavanderia);
     case "estado":
@@ -208,6 +231,8 @@ function getExcelValue(row: DetalleRow, key: ColumnId) {
       return row.antiguedadDias ?? 0;
     case "ubicacion":
       return row.ubicacion ?? "";
+      case "sububicacion":
+  return getSububicacion(row);
     case "diasLavanderia":
       return row.diasLavanderia ?? 0;
     case "estado":
@@ -403,6 +428,13 @@ export function DetalleTable({
         return (
           <td className="whitespace-nowrap px-3 py-2">{r.ubicacion ?? ""}</td>
         );
+
+        case "sububicacion":
+  return (
+    <td className="whitespace-nowrap px-3 py-2">
+      {getSububicacion(r)}
+    </td>
+  );
 
       case "diasLavanderia":
         return (

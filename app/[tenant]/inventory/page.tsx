@@ -10,7 +10,7 @@ export default async function InventoryPage({
 }) {
   const { tenant } = await params;
   return (
-    <InventoryShell tenantId={tenant} title="Inventory">
+    <InventoryShell tenantId={tenant} title="Inventario físico">
       <InventoryDashboard tenantId={tenant} />
     </InventoryShell>
   );

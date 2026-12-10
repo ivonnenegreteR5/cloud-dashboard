@@ -2,7 +2,12 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+import {
+  useParams,
+  useRouter,
+  useSearchParams,
+} from "next/navigation";
+
 import { useTenant } from "@/components/tenant-context";
 import { IdLinensShell } from "@/components/idlinens/idlinens-shell";
 import { TipoPie } from "@/components/idlinens/TipoPie";
@@ -15,11 +20,19 @@ export default function IdLinensEstadoPage() {
   const tenantId = useTenant();
   const router = useRouter();
   const params = useParams<{ estado?: string }>();
+  const searchParams = useSearchParams();
 
   // aunque la carpeta siga llamándose [estado], ahora la usamos como location
   const location = decodeURIComponent(String(params?.estado || "")).trim();
 
-  const siteTitle = "ID Linens - HA Chihuahua";
+  const locationName =
+  String(
+    searchParams.get("name") ||
+      location ||
+      "Ubicación"
+  ).trim();
+
+  const siteTitle = "Reportes analíticos";
 
   const [tipos, setTipos] = useState<TipoResumen[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -65,7 +78,7 @@ export default function IdLinensEstadoPage() {
         <span>·</span>
 
         <span className="text-neutral-900">
-          Detalle por tipo: {location || "Ubicación"}
+         Detalle por tipo: {locationName}
         </span>
       </div>
 
@@ -80,7 +93,12 @@ export default function IdLinensEstadoPage() {
           Cargando gráfica…
         </div>
       ) : (
-        <TipoPie tenantId={tenantId} location={location} data={tipos} />
+       <TipoPie
+  tenantId={tenantId}
+  location={location}
+  locationName={locationName}
+  data={tipos}
+/>
       )}
     </IdLinensShell>
   );

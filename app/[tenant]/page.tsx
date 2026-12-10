@@ -113,6 +113,24 @@ function getUbicacionVisual(a: any): string {
     ).trim() || "Sin ubicación"
   );
 }
+
+function getSububicacionVisual(a: any): string {
+  return (
+    String(
+      a?.subLocationName ??
+        a?.raw?.subLocationName ??
+        a?.subLocationId ??
+        a?.raw?.subLocationId ??
+        a?.sub_location_id ??
+        a?.raw?.sub_location_id ??
+        a?.SubLocation ??
+        a?.raw?.SubLocation ??
+        a?.subLocation ??
+        a?.raw?.subLocation ??
+        ""
+    ).trim() || "—"
+  );
+}
 export default function DashboardHome() {
   const router = useRouter();
 
@@ -344,8 +362,9 @@ export default function DashboardHome() {
                 <thead>
                   <tr className="border-b bg-neutral-100 text-left text-xs uppercase tracking-wide text-neutral-600">
                     <th className="py-2 pr-4">Estado</th>
-                    <th className="py-2 pr-4">Nombre Ubicación</th>
-                    <th className="py-2 pr-4">Nombre de Activo</th>
+<th className="py-2 pr-4">Nombre Ubicación</th>
+<th className="py-2 pr-4">Sububicación</th>
+<th className="py-2 pr-4">Nombre de Activo</th>
                     <th className="py-2 pr-4">Número RFID</th>
                     <th className="py-2 pr-4">Empleado Nombre</th>
                     {allCustomFields.map((cf) => (
@@ -362,7 +381,7 @@ export default function DashboardHome() {
                   {loading && assets.length === 0 && (
                     <tr>
                       <td
-                        colSpan={7 + allCustomFields.length}
+                       colSpan={8 + allCustomFields.length}
                         className="py-6 text-center"
                       >
                         Cargando activos…
@@ -373,7 +392,7 @@ export default function DashboardHome() {
                   {!loading && assets.length === 0 && !error && (
                     <tr>
                       <td
-                        colSpan={7 + allCustomFields.length}
+                       colSpan={8 + allCustomFields.length}
                         className="py-6 text-center"
                       >
                         No hay activos registrados en la API.
@@ -403,6 +422,7 @@ export default function DashboardHome() {
 
                       // ✅ CAMBIO CLAVE
                       const loc = getUbicacionVisual(a);
+                      const subloc = getSububicacionVisual(a);
 
                       const createdTs =
                         a.Created || a.ts || a.raw?.Created || a.raw?.ts;
@@ -462,8 +482,11 @@ export default function DashboardHome() {
                             })()}
                           </td>
 
-                          <td className="py-2 pr-4 align-top">{loc}</td>
-                          <td className="py-2 pr-4 align-top">{type}</td>
+                <td className="py-2 pr-4 align-top">{loc}</td>
+
+<td className="py-2 pr-4 align-top">{subloc}</td>
+
+<td className="py-2 pr-4 align-top">{type}</td>
                           <td className="py-2 pr-4 align-top font-mono text-xs">
                             {tag}
                           </td>

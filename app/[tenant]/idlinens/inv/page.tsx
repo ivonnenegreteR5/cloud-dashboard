@@ -8,7 +8,7 @@ import { LavanderiaDashboard } from "../../../../components/idlinens/LavanderiaD
 
 export default function IdLinensInvPage() {
   const tenantId = useTenant();
-  const siteTitle = "ID Linens - HA Chihuahua";
+  const siteTitle = "Reportes analíticos";
 
   return (
     <IdLinensShell tenantId={tenantId} title={siteTitle}>

@@ -214,7 +214,7 @@ const canManage = isAdminLike && showIdLinens;
           <CardContent className="space-y-6">
             {!canManage ? (
               <div className="rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-                Esta sección solo está disponible para el tenant idlinens con rol admin o superadmin.
+                Esta sección solo está disponible para clientes con Reportes analíticos y rol admin o superadmin.
               </div>
             ) : (
               <>

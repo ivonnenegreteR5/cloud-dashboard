@@ -161,17 +161,18 @@ export async function POST(req: NextRequest) {
 
         continue;
       }
+// ✅ MODO LOCATION: comparar con la ubicación física
+// que ya resolvió la API, incluyendo sububicaciones.
+const filteredItems = items.filter((item: any) => {
+  const itemLocation =
+    cleanStr(item?.locationId) ||
+    cleanStr(item?.subLocationId) ||
+    cleanStr(item?.location) ||
+    cleanStr(item?.Location) ||
+    cleanStr(item?.ubicacion);
 
-      // ✅ MODO LOCATION: conserva filtro extra defensivo por location.
-      const filteredItems = items.filter((item: any) => {
-        const itemLocation =
-          cleanStr(item?.Location) ||
-          cleanStr(item?.locationId) ||
-          cleanStr(item?.location) ||
-          cleanStr(item?.ubicacion);
-
-        return norm(itemLocation) === locationNorm;
-      });
+  return norm(itemLocation) === locationNorm;
+});
 
       if (filteredItems.length > 0) {
         return NextResponse.json(

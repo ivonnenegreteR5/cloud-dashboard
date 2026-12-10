@@ -32,7 +32,7 @@ function hasApp(apps: string[], key: string) {
   return apps.some((x) => String(x || "").trim().toLowerCase() === k);
 }
 
-export function AppHeader() { 
+export function AppHeader() {
   const tenantId = useTenant() as string;
   const router = useRouter();
   const pathname = usePathname();
@@ -64,6 +64,7 @@ export function AppHeader() {
   const apps = useMemo(() => readAppsFromLocalStorage(), []);
   const showIdLinens = hasApp(apps, "idlinens");
   const showInventory = hasApp(apps, "inventory");
+  const showContenedores = hasApp(apps, "contenedores");
 
   // 👉 Cerrar sesión y regresar al login
  const handleLogout = () => {
@@ -170,16 +171,7 @@ export function AppHeader() {
     >
       Administrar activos
     </DropdownMenuItem>
-    <DropdownMenuItem
-  className={
-    isActive(`${base}/contenedores`)
-      ? "bg-neutral-100 font-semibold"
-      : ""
-  }
-  onClick={() => go(`${base}/contenedores`)}
->
-  Contenedores
-</DropdownMenuItem>
+
 
     {/* 🔥 IDLINENS – APARTADO ESPECIAL */}
     {showIdLinens && (
@@ -202,7 +194,7 @@ export function AppHeader() {
           }
           onClick={() => go(`${base}/idlinens`)}
         >
-          IDLinens
+          Reportes analíticos
         </DropdownMenuItem>
 
         <DropdownMenuSeparator />
@@ -229,7 +221,35 @@ export function AppHeader() {
       }
       onClick={() => go(`${base}/inventory`)}
     >
-      Inventory
+      Inventario físico
+    </DropdownMenuItem>
+
+    <DropdownMenuSeparator />
+  </>
+)}
+
+{/* CONTENEDORES - MODULO POR TENANT */}
+{showContenedores && (
+  <>
+    <DropdownMenuSeparator />
+
+    <DropdownMenuItem
+      className={
+        `
+        font-semibold text-neutral-900
+        bg-neutral-50
+        hover:bg-neutral-200
+        focus:bg-neutral-200
+        border border-neutral-300
+        mx-2 my-1 rounded-md
+        ` +
+        (isActive(`${base}/contenedores`)
+          ? " bg-neutral-900 text-white hover:bg-neutral-900"
+          : "")
+      }
+      onClick={() => go(`${base}/contenedores`)}
+    >
+      Contenedores
     </DropdownMenuItem>
 
     <DropdownMenuSeparator />

@@ -15,6 +15,7 @@ type UbicacionForm = {
   nombre: string;
   idUbicacion: string;
   descripcion: string;
+  incluirEnLavanderia: boolean;
 };
 
 function tenantFromPath(pathname: string | null) {
@@ -48,28 +49,40 @@ export default function CrearUbicacionPage() {
     return "";
   }, [tenantFromContext, pathname]);
 
-  const [form, setForm] = useState<UbicacionForm>({
+const [form, setForm] = useState<UbicacionForm>({
+  nombre: "",
+  idUbicacion: "",
+  descripcion: "",
+  incluirEnLavanderia: false,
+});
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+const handleChange =
+  (
+    field:
+      | "nombre"
+      | "idUbicacion"
+      | "descripcion"
+  ) =>
+  (
+    e: React.ChangeEvent<
+      HTMLInputElement | HTMLTextAreaElement
+    >
+  ) => {
+    setForm((prev) => ({
+      ...prev,
+      [field]: e.target.value,
+    }));
+  };
+
+const resetForm = () => {
+  setForm({
     nombre: "",
     idUbicacion: "",
     descripcion: "",
+    incluirEnLavanderia: false,
   });
-
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const handleChange =
-    (field: keyof UbicacionForm) =>
-    (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-      setForm((prev) => ({ ...prev, [field]: e.target.value }));
-    };
-
-  const resetForm = () => {
-    setForm({
-      nombre: "",
-      idUbicacion: "",
-      descripcion: "",
-    });
-  };
+};
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -91,13 +104,18 @@ export default function CrearUbicacionPage() {
       setSaving(true);
       setError(null);
 
-      const item = {
-        id: form.idUbicacion.trim(),
-        name: form.nombre.trim(),
-        description: form.descripcion?.trim() || "",
-        active: true,
-      };
+     const item = {
+  id: form.idUbicacion.trim(),
+  name: form.nombre.trim(),
+  description: form.descripcion?.trim() || "",
+  active: true,
 
+  moduleRoles: form.incluirEnLavanderia
+    ? {
+        idlinens: ["laundry"],
+      }
+    : {},
+};
       const resp = await fetch("/api/cloud/locations", {
         method: "POST",
         headers: {
@@ -154,6 +172,7 @@ export default function CrearUbicacionPage() {
           </div>
         )}
 
+
         {/* Form */}
         <Card className="mt-2">
           <CardHeader>
@@ -209,6 +228,33 @@ export default function CrearUbicacionPage() {
                     Opcional. Ayuda a dar contexto a la ubicación.
                   </p>
                 </div>
+                <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-4">
+  <label className="flex cursor-pointer items-start gap-3">
+    <input
+      type="checkbox"
+      checked={form.incluirEnLavanderia}
+      onChange={(e) =>
+        setForm((prev) => ({
+          ...prev,
+          incluirEnLavanderia: e.target.checked,
+        }))
+      }
+      disabled={saving}
+      className="mt-1 h-4 w-4"
+    />
+
+    <div>
+      <p className="text-sm font-medium">
+        Incluir en Inventario en Lavandería
+      </p>
+
+      <p className="mt-1 text-xs text-neutral-500">
+        Activa esta opción si las prendas que estén en esta ubicación
+        deben formar parte de las gráficas y del inventario de lavandería.
+      </p>
+    </div>
+  </label>
+</div>
               </div>
 
               {/* Botones */}

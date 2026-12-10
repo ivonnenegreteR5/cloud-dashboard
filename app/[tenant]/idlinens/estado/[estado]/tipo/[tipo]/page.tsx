@@ -2,7 +2,11 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+import {
+  useParams,
+  useRouter,
+  useSearchParams,
+} from "next/navigation";
 import { useTenant } from "@/components/tenant-context";
 import { IdLinensShell } from "@/components/idlinens/idlinens-shell";
 import { DetalleTable } from "@/components/idlinens/DetalleTable";
@@ -127,10 +131,19 @@ export default function IdLinensEstadoTipoPage() {
   const router = useRouter();
   const params = useParams<{ estado?: string; tipo?: string }>();
 
+  const searchParams = useSearchParams();
+
   const location = safeDecode(String(params?.estado || "")).trim();
   const tipo = safeDecode(String(params?.tipo || "")).trim();
 
-  const siteTitle = "ID Linens - HA Chihuahua";
+  const locationName =
+  String(
+    searchParams.get("name") ||
+      location ||
+      "Ubicación"
+  ).trim();
+
+  const siteTitle = "Reportes analíticos";
 
   const [rows, setRows] = useState<DetalleRow[]>([]);
   const [total, setTotal] = useState<number>(0);
@@ -247,11 +260,21 @@ export default function IdLinensEstadoTipoPage() {
       <div className="mb-3 flex flex-wrap items-center gap-2 text-sm text-neutral-600">
         <button
           type="button"
-          onClick={() =>
-            router.push(
-              `/${tenantId}/idlinens/estado/${encodeURIComponent(location)}`
-            )
-          }
+          onClick={() => {
+  const qs = new URLSearchParams();
+
+  if (locationName) {
+    qs.set("name", locationName);
+  }
+
+  const query = qs.toString();
+
+  router.push(
+    `/${tenantId}/idlinens/estado/${encodeURIComponent(
+      location
+    )}${query ? `?${query}` : ""}`
+  );
+}}
           className="rounded-md px-2 py-1 hover:bg-neutral-100"
         >
           ← Volver
@@ -259,9 +282,9 @@ export default function IdLinensEstadoTipoPage() {
 
         <span>·</span>
 
-        <span className="text-neutral-900">
-          {location} · {tipo}
-        </span>
+       <span className="text-neutral-900">
+  {locationName} · {tipo}
+</span>
 
         <span className="text-neutral-500">
           ({rows.length}

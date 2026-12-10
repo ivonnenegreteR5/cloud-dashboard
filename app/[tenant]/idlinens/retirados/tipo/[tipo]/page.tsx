@@ -31,6 +31,7 @@ type ColumnKey =
   | "createdAtMs"
   | "ageDays"
   | "location"
+  | "sububicacion"
   | "laundryDays"
   | "status";
 
@@ -42,6 +43,7 @@ const defaultColumns: { key: ColumnKey; label: string }[] = [
   { key: "createdAtMs", label: "Creado" },
   { key: "ageDays", label: "Antigüedad en días" },
   { key: "location", label: "Ubicación" },
+  { key: "sububicacion", label: "Sububicación" },
   { key: "laundryDays", label: "Días en Lavandería" },
   { key: "status", label: "Estado" },
 ];
@@ -69,6 +71,18 @@ function getCellValue(r: any, key: ColumnKey) {
   if (key === "location") {
     return String(r.location || r.ubicacion || "—");
   }
+
+  if (key === "sububicacion") {
+  return String(
+    r.subLocationName ||
+      r.subLocationId ||
+      r.sub_location_id ||
+      r.SubLocation ||
+      r.subLocation ||
+      "—"
+  );
+}
+  
 
   if (key === "laundryDays") {
     return Number(r._laundryDays ?? r.diasLavanderia ?? r.diasEnLavanderia ?? r._ageDays ?? 0) || 0;

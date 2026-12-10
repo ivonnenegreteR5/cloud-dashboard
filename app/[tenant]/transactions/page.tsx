@@ -16,6 +16,8 @@ interface CloudTransaction {
   assetId?: string;
   locationId?: string;
   locationName?: string;
+  subLocationId?: string;
+  subLocationName?: string;
   mode?: string;
   time?: number | string;
   byUid?: string;
@@ -170,6 +172,16 @@ const [pageSize, setPageSize] = useState(25);
           t.raw?.personnelLocation ||
           "-";
 
+          const sububicacion =
+  t.subLocationName ||
+  t.raw?.subLocationName ||
+  t.subLocationId ||
+  t.raw?.subLocationId ||
+  t.raw?.sub_location_id ||
+  t.raw?.SubLocation ||
+  t.raw?.subLocation ||
+  "—";
+
         const epc =
           t.assetCode ||
           t.raw?.assetCode ||
@@ -198,7 +210,14 @@ const [pageSize, setPageSize] = useState(25);
 
         const fecha = formatFechaMx(timeVal);
 
-        return { tipo, ubicacion, epc, empleado, fecha };
+     return {
+  tipo,
+  ubicacion,
+  sububicacion,
+  epc,
+  empleado,
+  fecha,
+};
       });
   }, [items, todayMx]);
 
@@ -282,9 +301,10 @@ const currentRows = rowsDelDia.slice(
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b bg-neutral-100 text-left text-xs uppercase tracking-wide text-neutral-600">
-                    <th className="py-2 pr-4">Tipo</th>
-                    <th className="py-2 pr-4">Ubicación</th>
-                    <th className="py-2 pr-4">Etiqueta</th>
+                  <th className="py-2 pr-4">Tipo</th>
+<th className="py-2 pr-4">Ubicación</th>
+<th className="py-2 pr-4">Sububicación</th>
+<th className="py-2 pr-4">Etiqueta</th>
                     <th className="py-2 pr-4">Empleado</th>
                     <th className="py-2 pr-4">Fecha</th>
                   </tr>
@@ -293,7 +313,7 @@ const currentRows = rowsDelDia.slice(
                 <tbody>
                   {loading && (
                     <tr>
-                      <td colSpan={5} className="py-6 text-center">
+                      <td colSpan={6} className="py-6 text-center">
                         Cargando transacciones…
                       </td>
                     </tr>
@@ -301,7 +321,7 @@ const currentRows = rowsDelDia.slice(
 
                   {!loading && rowsCortas.length === 0 && !error && (
                     <tr>
-                      <td colSpan={5} className="py-6 text-center">
+                      <td colSpan={6} className="py-6 text-center">
                         No hay transacciones registradas hoy.
                       </td>
                     </tr>
@@ -326,6 +346,10 @@ const currentRows = rowsDelDia.slice(
                         </td>
 
                         <td className="py-2 pr-4 align-top">{t.ubicacion}</td>
+
+                        <td className="py-2 pr-4 align-top">
+  {t.sububicacion}
+</td>
 
                         <td className="py-2 pr-4 align-top font-mono text-xs">
                           {t.epc}

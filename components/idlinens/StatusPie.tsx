@@ -1,7 +1,11 @@
 // components/idlinens/StatusPie.tsx
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, {
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 import { useRouter } from "next/navigation";
 import {
   PieChart,
@@ -10,35 +14,30 @@ import {
   ResponsiveContainer,
   Tooltip,
 } from "recharts";
-import type { UbicacionResumen } from "@/components/idlinens/api";
 
-const COLORS = [
-  "#2563EB",
-  "#16A34A",
-  "#6D28D9",
-  "#EA580C",
-  "#DC2626",
-  "#0891B2",
-  "#7C3AED",
-  "#65A30D",
-  "#0F766E",
-  "#C026D3",
-  "#D97706",
-  "#0EA5E9",
-  "#84CC16",
-  "#F97316",
-  "#14B8A6",
-  "#A855F7",
-];
+import type {
+  UbicacionResumen,
+} from "@/components/idlinens/api";
 
-function buildColorMap(items: UbicacionResumen[]) {
-  const map: Record<string, string> = {};
+function hashColor(str: string) {
+  let h = 0;
 
-  items.forEach((item, idx) => {
-    map[item.id] = COLORS[idx % COLORS.length];
-  });
+  for (
+    let i = 0;
+    i < str.length;
+    i++
+  ) {
+    h =
+      (
+        h * 31 +
+        str.charCodeAt(i)
+      ) >>> 0;
+  }
 
-  return map;
+  const hue =
+    h % 360;
+
+  return `hsl(${hue} 70% 45%)`;
 }
 
 export function StatusPie({
@@ -48,30 +47,95 @@ export function StatusPie({
   tenantId: string;
   data: UbicacionResumen[];
 }) {
-  const router = useRouter();
-  const [hidden, setHidden] = useState<Record<string, boolean>>({});
+  const router =
+    useRouter();
 
-  // usa TODAS las ubicaciones para que el color no cambie entre leyenda y pie
-  const colorMap = useMemo(() => buildColorMap(data), [data]);
+  const [hidden, setHidden] =
+    useState<
+      Record<string, boolean>
+    >({});
 
-  const visibleData = useMemo(() => {
-    return data
-      .filter((d) => !hidden[d.id])
-      .map((d) => ({
-        ...d,
-        name: d.nombre,
-      }));
-  }, [data, hidden]);
+  const sorted =
+    useMemo(() => {
+      return [
+        ...(data || []),
+      ].sort(
+        (a, b) =>
+          Number(
+            b.count || 0
+          ) -
+          Number(
+            a.count || 0
+          )
+      );
+    }, [data]);
 
-  const onToggle = (id: string) => {
-    setHidden((p) => ({ ...p, [id]: !p[id] }));
+  useEffect(() => {
+    setHidden({});
+  }, [tenantId, sorted.length]);
+
+  const visibleData =
+    useMemo(() => {
+      return sorted
+        .filter(
+          (item) =>
+            !hidden[
+              item.id
+            ]
+        )
+        .map(
+          (item) => ({
+            ...item,
+
+            name:
+              item.nombre,
+          })
+        );
+    }, [sorted, hidden]);
+
+  const onToggle = (
+    id: string
+  ) => {
+    setHidden(
+      (prev) => ({
+        ...prev,
+
+        [id]:
+          !prev[id],
+      })
+    );
   };
 
-  const goToDetalle = (item?: UbicacionResumen) => {
-    if (!item?.nombre) return;
+  const goToDetalle = (
+    item?: UbicacionResumen
+  ) => {
+    if (!item?.id) {
+      return;
+    }
+
+    const qs =
+      new URLSearchParams();
+
+    if (
+      item.nombre
+    ) {
+      qs.set(
+        "name",
+        item.nombre
+      );
+    }
+
+    const query =
+      qs.toString();
 
     router.push(
-      `/${tenantId}/idlinens/estado/${encodeURIComponent(item.nombre)}`
+      `/${tenantId}/idlinens/estado/${encodeURIComponent(
+        item.id
+      )}${
+        query
+          ? `?${query}`
+          : ""
+      }`
     );
   };
 
@@ -81,59 +145,142 @@ export function StatusPie({
         Distribución de Prendas por Localidad
       </div>
 
-      <div className="mb-3 flex flex-wrap gap-3 text-sm">
-        {data.map((item) => {
-          const off = !!hidden[item.id];
+      <div className="mb-3 max-h-[150px] overflow-y-auto pr-1">
+        <div className="flex flex-wrap gap-2 text-sm">
+          {sorted.map(
+            (item) => {
+              const off =
+                !!hidden[
+                  item.id
+                ];
 
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => onToggle(item.id)}
-              className={`inline-flex items-center gap-2 rounded-full border px-2 py-1 ${
-                off ? "opacity-40" : ""
-              }`}
-              title={off ? "Mostrar" : "Ocultar"}
-            >
-              <span
-                className="inline-block h-3 w-6 rounded"
-                style={{ background: colorMap[item.id] }}
-              />
-              <span className="text-neutral-800">
-                {item.nombre} ({item.count})
-              </span>
-            </button>
-          );
-        })}
+              const color =
+                hashColor(
+                  item.id
+                );
+
+              return (
+                <button
+                  key={
+                    item.id
+                  }
+                  type="button"
+                  onClick={() =>
+                    onToggle(
+                      item.id
+                    )
+                  }
+                  className={[
+                    "inline-flex items-center gap-2 rounded-full border px-2 py-1",
+                    off
+                      ? "opacity-40"
+                      : "",
+                  ].join(
+                    " "
+                  )}
+                  title={
+                    off
+                      ? "Mostrar"
+                      : "Ocultar"
+                  }
+                >
+                  <span
+                    className="inline-block h-3 w-5 rounded"
+                    style={{
+                      background:
+                        color,
+                    }}
+                  />
+
+                  <span className="text-neutral-800">
+                    {
+                      item.nombre
+                    }
+                  </span>
+
+                  <span className="text-neutral-500">
+                    ·{" "}
+                    {
+                      item.count
+                    }
+                  </span>
+                </button>
+              );
+            }
+          )}
+        </div>
       </div>
 
-      <div className="h-[360px]">
-        <ResponsiveContainer width="100%" height="100%">
+      <div className="h-[420px]">
+        <ResponsiveContainer
+          width="100%"
+          height="100%"
+        >
           <PieChart>
             <Tooltip
-              formatter={(value, _name, entry) => [
-                Number(value ?? 0),
-                entry?.payload?.nombre ?? "Ubicación",
-              ]}
+              formatter={(
+                value,
+                _name,
+                entry
+              ) => {
+                const nombre =
+                  entry
+                    ?.payload
+                    ?.nombre ??
+                  "Ubicación";
+
+                return [
+                  String(
+                    value ??
+                      0
+                  ),
+                  nombre,
+                ];
+              }}
             />
+
             <Pie
-              data={visibleData}
+              data={
+                visibleData
+              }
               dataKey="count"
               nameKey="name"
-              innerRadius={0}
-              outerRadius={140}
-              minAngle={3}
+              outerRadius={
+                165
+              }
+              minAngle={2}
               stroke="#ffffff"
-              strokeWidth={2}
-              onClick={(entry: any) => {
-                const row: UbicacionResumen | undefined =
-                  entry?.payload ?? entry ?? undefined;
-                goToDetalle(row);
+              strokeWidth={
+                2
+              }
+              onClick={(
+                entry: any
+              ) => {
+                const row:
+                  | UbicacionResumen
+                  | undefined =
+                  entry
+                    ?.payload ??
+                  entry ??
+                  undefined;
+
+                goToDetalle(
+                  row
+                );
               }}
             >
-              {visibleData.map((d) => (
-                <Cell key={d.id} fill={colorMap[d.id]} />
-              ))}
+              {visibleData.map(
+                (item) => (
+                  <Cell
+                    key={
+                      item.id
+                    }
+                    fill={hashColor(
+                      item.id
+                    )}
+                  />
+                )
+              )}
             </Pie>
           </PieChart>
         </ResponsiveContainer>

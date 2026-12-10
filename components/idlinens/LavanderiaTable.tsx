@@ -17,6 +17,7 @@ type ColumnKey =
   | "vistoUltimaVez"
   | "empleado"
   | "ubicacion"
+  | "sububicacion"
   | "ciclosLavado"
   | "diasLavanderia"
   | "creado"
@@ -143,6 +144,20 @@ const columns: ColumnDef[] = [
     width: "w-[9%]",
     getValue: (r) => r.ubicacion ?? "",
   },
+
+  {
+  key: "sububicacion",
+  label: "Sububicación",
+  width: "w-[9%]",
+  getValue: (r) =>
+    getAny(r as any, [
+      "subLocationName",
+      "subLocationId",
+      "sub_location_id",
+      "SubLocation",
+      "subLocation",
+    ]) || "—",
+},
   {
     key: "ciclosLavado",
     label: "Ciclos",

@@ -19,6 +19,11 @@ type RetiradoRow = {
   createdAtMs?: number | null;
   lastSeenAtMs?: number | null;
   updatedAtMs?: number | null;
+  subLocationName?: string;
+subLocationId?: string;
+sub_location_id?: string;
+SubLocation?: string;
+subLocation?: string;
 };
 
 function fmtDateTime(ms?: number | null) {
@@ -43,6 +48,7 @@ type ColumnKey =
   | "createdAtMs"
   | "ageDays"
   | "location"
+  | "sububicacion"
   | "laundryDays"
   | "status";
 
@@ -54,6 +60,7 @@ const defaultColumns: { key: ColumnKey; label: string }[] = [
   { key: "createdAtMs", label: "Creado" },
   { key: "ageDays", label: "Antigüedad en días" },
   { key: "location", label: "Ubicación" },
+  { key: "sububicacion", label: "Sububicación" },
   { key: "laundryDays", label: "Días en Lavandería" },
   { key: "status", label: "Estado" },
 ];
@@ -85,6 +92,16 @@ function getCellValue(r: any, key: ColumnKey) {
   if (key === "createdAtMs") return fmtDateTime(r.createdAtMs ?? null);
   if (key === "ageDays") return Number(r._ageDays || 0);
   if (key === "location") return String(r.location || r.ubicacion || "—");
+  if (key === "sububicacion") {
+  return String(
+    r.subLocationName ||
+      r.subLocationId ||
+      r.sub_location_id ||
+      r.SubLocation ||
+      r.subLocation ||
+      "—"
+  );
+}
   if (key === "laundryDays") return Number(r._laundryDays || 0);
   if (key === "status") return String(r.status || r.estado || "—");
   return "—";

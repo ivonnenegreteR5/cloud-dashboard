@@ -31,6 +31,7 @@ const TABLE_COLS: TableCol[] = [
   { key: "tag", label: "Número RFID" },
   { key: "visto", label: "Visto por última vez" },
   { key: "ubicacion", label: "Ubicación" },
+  { key: "sububicacion", label: "Sububicación" },
   { key: "ciclos", label: "Ciclosde lavado" },
   { key: "estado", label: "Estado" },
 ];
@@ -54,6 +55,18 @@ function toDateStr(v: any) {
 
 function rowKey(r: any) {
   return String(r?.tag || r?.AssetTag || r?._id || r?.id || "").trim();
+}
+function getSububicacion(r: any) {
+  return (
+    String(
+      r?.subLocationName ??
+        r?.subLocationId ??
+        r?.sub_location_id ??
+        r?.SubLocation ??
+        r?.subLocation ??
+        ""
+    ).trim() || "—"
+  );
 }
 
 export default function Inactivos15Page() {
@@ -248,6 +261,7 @@ const visibleKeys = useMemo(
         Tag: r?.tag || r?.AssetTag || "",
         "Visto por última vez": toDateStr(lastSeenRaw),
         Ubicación: r?.ubicacion || r?.Location || r?.locationId || "",
+        Sububicación: getSububicacion(r),
         "Ciclos de lavado": r?.ciclosLavado ?? 0,
         Estado: r?.estado || r?.status || r?.Status || "",
         ID: r?._id || "",
@@ -266,6 +280,7 @@ const visibleKeys = useMemo(
       { wch: 14 },
       { wch: 28 },
       { wch: 16 },
+      { wch: 18 },
       { wch: 18 },
     ];
 
@@ -388,7 +403,7 @@ const visibleKeys = useMemo(
 
     return out;
  }, [filteredRows]);
-  const mainH = "h-[calc(100vh-220px)]";
+
 
   async function retireMany(targetRows: Inactivos15DetalleRow[]) {
     setRetiring(true);
@@ -508,6 +523,12 @@ const visibleKeys = useMemo(
             {r.ubicacion || r.Location || r.locationId || ""}
           </td>
         );
+        case "sububicacion":
+  return (
+    <td key={colKey} className="p-2">
+      {getSububicacion(r)}
+    </td>
+  );
 
       case "ciclos":
         return (
@@ -546,10 +567,8 @@ const visibleKeys = useMemo(
           ) : null}
         </div>
 
-        <div
-          className={`grid grid-cols-1 lg:grid-cols-2 gap-4 ${mainH} min-h-0 overflow-hidden`}
-        >
-          <div className="border rounded-2xl p-4 flex flex-col h-full min-h-0 overflow-hidden">
+      <div className="flex flex-col gap-4">
+     <div className="border rounded-2xl p-4 flex flex-col min-h-[420px]">
             <div className="flex items-center justify-between mb-2 shrink-0 gap-2">
               <div className="font-semibold">
                 Detalle{" "}
@@ -716,7 +735,7 @@ const visibleKeys = useMemo(
             </div>
           </div>
 
-          <div className="border rounded-2xl p-4 flex flex-col h-full min-h-0 overflow-hidden">
+      <div className="border rounded-2xl p-4 flex flex-col h-[520px] min-h-0 overflow-hidden">
             <div className="flex items-center justify-between mb-2 shrink-0">
               <div className="font-semibold">
                 Prendas sin actividad por categoría

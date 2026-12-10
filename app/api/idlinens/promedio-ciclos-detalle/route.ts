@@ -52,6 +52,7 @@ export async function POST(req: NextRequest) {
       body: JSON.stringify({
         auth: { token: sessionToken },
         tipo,
+        mode: "cycles",
         limit,
         skip,
       }),

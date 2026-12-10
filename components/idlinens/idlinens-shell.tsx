@@ -426,7 +426,7 @@ export function IdLinensShell({
             {!canUseIdlinens ? (
               <div className="px-4 md:px-6">
                 <div className="rounded-xl border bg-white p-4 text-sm text-neutral-700">
-                  Este tenant no tiene habilitada la app <b>IDLinens</b>.
+                  Este tenant no tiene habilitada la app <b>Reportes analíticos</b>.
                 </div>
               </div>
             ) : (

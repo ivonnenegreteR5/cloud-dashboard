@@ -7,7 +7,9 @@ import { AppHeader } from "@/components/app-header";
 import { useTenant } from "@/components/tenant-context";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-
+import { ContainerEmployeePanel } from "../../../components/containers/employee-panel";
+import { ContainerTransactionsPanel } from "../../../components/containers/transactions-panel";
+import { ContainerReportsPanel } from "@/components/containers/container-reports-panel";
 type ContainerItem = {
   id: string;
   containerId: string;
@@ -29,6 +31,8 @@ type ProductItem = {
 export default function ContenedoresPage() {
   const tenantId = String(useTenant() || "").trim();
 
+  const [view, setView] = useState<"crear" | "transacciones" | "reportes">("crear");
+  const [createType, setCreateType] = useState<"general" | "empleado">("general");
   const [containers, setContainers] = useState<ContainerItem[]>([]);
   const [selected, setSelected] = useState<ContainerItem | null>(null);
   const [products, setProducts] = useState<ProductItem[]>([]);
@@ -50,7 +54,7 @@ export default function ContenedoresPage() {
   async function callContainers(path: string, body: any = {}) {
     const { sessionToken, idToken } = getAuth();
 
-    const res = await fetch(`/api/containers/${path}`, {
+    const res = await fetch(`/api/${path.includes("/") ? "container-employees" : "containers"}/${path}`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -214,9 +218,78 @@ export default function ContenedoresPage() {
         <div className="mb-6">
           <h1 className="text-2xl font-bold text-neutral-900">Contenedores</h1>
           <p className="text-sm text-neutral-500">
-            Crea contenedores y asigna productos para consultar la información agrupada.
+            Administra contenedores generales o por empleado, consulta movimientos y reportes.
           </p>
         </div>
+
+        <nav aria-label="Menú de Contenedores" className="mb-6 grid gap-3 sm:grid-cols-3">
+          {([
+            ["crear", "Crear contenedor", "Crear y administrar contenedores generales o por empleado"],
+            ["transacciones", "Transacciones", "Movimientos y resumen semanal"],
+            ["reportes", "Reportes", "Descargas y reportes diarios"],
+          ] as const).map(([value, label, description]) => (
+            <button
+              key={value}
+              type="button"
+              aria-current={view === value ? "page" : undefined}
+              onClick={() => setView(value)}
+              className={
+                "rounded-xl border p-4 text-left shadow-sm transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-700 " +
+                (view === value
+                  ? "border-neutral-900 bg-neutral-900 text-white"
+                  : "border-neutral-200 bg-white text-neutral-900 hover:border-neutral-400")
+              }
+            >
+              <span className="block text-base font-semibold">{label}</span>
+              <span className={"mt-1 block text-xs " + (view === value ? "text-neutral-200" : "text-neutral-500")}>
+                {description}
+              </span>
+            </button>
+          ))}
+        </nav>
+
+        {view === "crear" && (
+          <section className="mb-6 rounded-xl border bg-white p-5 shadow-sm">
+            <h2 className="text-lg font-semibold text-neutral-900">Crear contenedor</h2>
+            <p className="mt-1 text-sm text-neutral-500">
+              Selecciona el tipo de contenedor que deseas crear o administrar.
+            </p>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2" role="group" aria-label="Tipo de contenedor">
+              <button
+                type="button"
+                aria-pressed={createType === "general"}
+                onClick={() => setCreateType("general")}
+                className={
+                  "rounded-lg border p-4 text-left transition " +
+                  (createType === "general"
+                    ? "border-neutral-900 bg-neutral-100 ring-1 ring-neutral-900"
+                    : "border-neutral-200 hover:bg-neutral-50")
+                }
+              >
+                <span className="block font-semibold">Contenedor general</span>
+                <span className="mt-1 block text-sm text-neutral-600">
+                  Crear y gestionar contenedores con sus productos RFID.
+                </span>
+              </button>
+              <button
+                type="button"
+                aria-pressed={createType === "empleado"}
+                onClick={() => setCreateType("empleado")}
+                className={
+                  "rounded-lg border p-4 text-left transition " +
+                  (createType === "empleado"
+                    ? "border-neutral-900 bg-neutral-100 ring-1 ring-neutral-900"
+                    : "border-neutral-200 hover:bg-neutral-50")
+                }
+              >
+                <span className="block font-semibold">Contenedor por empleado</span>
+                <span className="mt-1 block text-sm text-neutral-600">
+                  Vincular empleado y asignar prendas exclusivas o genéricas.
+                </span>
+              </button>
+            </div>
+          </section>
+        )}
 
         {msg && (
           <div className="mb-4 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700">
@@ -230,9 +303,12 @@ export default function ContenedoresPage() {
           </div>
         )}
 
-        <div className="grid gap-6 lg:grid-cols-[380px_1fr]">
+        {view === "crear" && createType === "empleado" && <ContainerEmployeePanel key={tenantId} tenantId={tenantId} call={callContainers} />}
+        {view === "transacciones" && <ContainerTransactionsPanel tenantId={tenantId} containers={containers} />}
+        {view === "reportes" && <ContainerReportsPanel tenantId={tenantId} />}
+        <div className={view === "crear" && createType === "general" ? "grid gap-6 lg:grid-cols-[380px_1fr]" : "hidden"}>
           <section className="rounded-xl border bg-white p-4 shadow-sm">
-            <h2 className="mb-4 text-lg font-semibold">Crear contenedor</h2>
+            <h2 className="mb-4 text-lg font-semibold">Nuevo contenedor general</h2>
 
             <div className="space-y-3">
               <Input

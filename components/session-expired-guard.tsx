@@ -67,7 +67,27 @@ function textHasExpiredTokenError(value: any) {
 }
 
 async function shouldLogoutFromResponse(resp: Response) {
-  if (resp.status === 401 || resp.status === 403) return true;
+  if (resp.status === 401) return true;
+
+  // Un 403 puede indicar falta de permisos o una funcion deshabilitada.
+  // Solo debe cerrar la sesion si el backend reporta un problema
+  // de autenticacion de forma explicita.
+  if (resp.status === 403) {
+    const data = await resp.clone().json().catch(() => null);
+
+    const nonSessionCodes = new Set([
+      "FEATURE_DISABLED",
+      "MODULE_DISABLED",
+      "PERMISSION_DENIED",
+      "FORBIDDEN",
+    ]);
+
+    if (nonSessionCodes.has(String(data?.code || "").toUpperCase())) {
+      return false;
+    }
+
+    return textHasExpiredTokenError(data);
+  }
 
   try {
     const contentType = resp.headers.get("content-type") || "";
